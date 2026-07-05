@@ -6,6 +6,9 @@
     <el-image-viewer v-if="previewImageUrl" :url-list="[previewImageUrl]" :initial-index="0" @close="previewImageUrl = ''"
       :z-index="3000" teleported />
 
+    <!-- Video Player -->
+    <VideoPlayer :visible="videoPlayerVisible" :src="videoPlayerSrc" @close="videoPlayerVisible = false" />
+
     <!-- Loading State -->
     <main
       v-if="loading"
@@ -163,6 +166,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { ElImageViewer } from 'element-plus';
 import DeleteConfirm from "../components/DeleteConfirm.vue";
+import VideoPlayer from "../components/VideoPlayer.vue";
 import { api } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { useScrollLock } from "@vueuse/core";
@@ -178,6 +182,8 @@ const error = ref("");
 const isDeleting = ref(false);
 const showDeleteConfirm = ref(false);
 const previewImageUrl = ref('');
+const videoPlayerSrc = ref('');
+const videoPlayerVisible = ref(false);
 const isLocked = useScrollLock(document.documentElement);
 
 watch(showDeleteConfirm, (val) => {
@@ -319,10 +325,14 @@ const formatDate = (dateString: string) => {
 };
 
 const handleContentImageClick = (event: Event) => {
-  const target = event.target as HTMLImageElement;
+  const target = event.target as HTMLElement;
   if (target.tagName === 'IMG') {
     event.preventDefault();
-    previewImageUrl.value = target.src;
+    previewImageUrl.value = (target as HTMLImageElement).src;
+  } else if (target.tagName === 'VIDEO') {
+    event.preventDefault();
+    videoPlayerSrc.value = (target as HTMLVideoElement).src;
+    videoPlayerVisible.value = true;
   }
 };
 

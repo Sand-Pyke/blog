@@ -60,10 +60,13 @@ router.beforeEach(async (to, from) => {
     try {
       await authStore.initAuth();
     } catch {
-      // initAuth 失败时不清除已有�?token，允许继�?      // 因为可能是网络临时故�?    }
+      // initAuth 失败时不清除已有token，允许继续导航
+      // 因为可能是网络临时故，尝试稍后重试
+      // 例如：await authStore.initAuth();
+      // 因为可能是网络临时故，尝试稍后重试
     }
 
-    const isAuthenticated = !!authStore.token; // 只要�?token 就认为已登录，不依赖 /auth/me
+    const isAuthenticated = !!authStore.token; // 只要token 就认为已登录，不依赖 /auth/me
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
     const isGuestOnly = to.matched.some((record) => record.meta.guest);
 

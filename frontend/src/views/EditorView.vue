@@ -2,7 +2,7 @@
   <div
     class="bg-gradient-to-b from-surface-container-low to-surface text-on-background font-body-md text-body-md selection:bg-secondary-container selection:text-on-secondary-container flex-1 relative">
     <!-- Loading Overlay -->
-    <div v-if="isPublishing || isUploadingImage"
+    <div v-if="isPublishing || isUploadingMedia"
       class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
       <div class="bg-surface-container-lowest rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-4">
         <svg class="animate-spin h-10 w-10 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -11,13 +11,16 @@
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
           </path>
         </svg>
-        <span class="text-on-surface font-body-md">{{ isUploadingImage ? '图片上传中...' : '发布中...' }}</span>
+        <span class="text-on-surface font-body-md">{{ isUploadingMedia ? '文件上传中...' : '发布中...' }}</span>
       </div>
     </div>
 
     <!-- Image Preview -->
     <el-image-viewer v-if="previewImageUrl" :url-list="[previewImageUrl]" :initial-index="0" @close="previewImageUrl = ''"
       :z-index="3000" teleported />
+
+    <!-- Video Player -->
+    <VideoPlayer :visible="videoPlayerVisible" :src="videoPlayerSrc" @close="videoPlayerVisible = false" />
 
     <main class="pt-16 pb-stack-xl max-w-[1400px] mx-auto px-gutter md:px-0">
       <!-- Editor Column -->
@@ -51,13 +54,11 @@
                 class="p-2 rounded hover:bg-surface-container-low transition-colors" title="代码块">
                 <span class="material-symbols-outlined">code</span>
               </button>
-              <button @click="triggerImageUpload" :disabled="isUploadingImage"
-                class="p-2 rounded hover:bg-surface-container-low transition-colors disabled:opacity-50" title="上传图片">
-                <span class="material-symbols-outlined" :class="{ 'animate-spin': isUploadingImage }">
-                  {{ isUploadingImage ? 'sync' : 'image' }}
-                </span>
-              </button>
-              <input type="file" ref="imageInput" @change="handleImageUpload" accept="image/*" class="hidden" />
+
+              <!-- 媒体上传组件 -->
+              <MediaUploader ref="mediaUploader" :editor="editor" @success="handleUploadSuccess"
+                @error="handleUploadError" @uploading="handleUploading" />
+
               <button @click="editor?.chain().focus()?.setHorizontalRule().run()"
                 class="p-2 rounded hover:bg-surface-container-low transition-colors" title="分割线">
                 <span class="material-symbols-outlined">horizontal_rule</span>
@@ -73,22 +74,8 @@
                 <span class="material-symbols-outlined">redo</span>
               </button>
             </div>
-            <div class="flex-1"></div>
-            <div class="flex items-center gap-2 px-3 text-on-surface-variant font-label-xs">
-              <span v-if="isUploadingImage" class="flex items-center gap-1">
-                <span class="material-symbols-outlined text-[18px] animate-spin">sync</span>
-                <span>上传中..</span>
-              </span>
-            </div>
           </div>
 
-          <!-- Status Messages -->
-          <div v-if="successMessage || errorMessage"
-            class="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-body-sm"
-            :class="successMessage ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'">
-            <span class="material-symbols-outlined text-[18px]">{{ successMessage ? 'check_circle' : 'error' }}</span>
-            <span>{{ successMessage || errorMessage }}</span>
-          </div>
           <input v-model="title"
             class="w-full bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-3 font-headline-md text-headline-md placeholder:text-outline-variant outline-none focus:border-primary transition-colors shadow-sm"
             placeholder="在此输入文章标题..." type="text" />
@@ -136,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted, onUnmounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
@@ -146,7 +133,10 @@ import Image from '@tiptap/extension-image';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { common, createLowlight } from 'lowlight';
 import { useAuthStore } from '../stores/auth';
-import { ElImageViewer } from 'element-plus';
+import { ElImageViewer, ElMessage } from 'element-plus';
+import MediaUploader from '../components/MediaUploader.vue';
+import VideoPlayer from '../components/VideoPlayer.vue';
+import { Video, Audio } from '../extensions/MediaExtensions';
 
 const lowlight = createLowlight(common);
 
@@ -156,11 +146,11 @@ const authStore = useAuthStore();
 const title = ref('');
 const postType = ref<'blog' | 'daily'>('blog');
 const isPublishing = ref(false);
-const errorMessage = ref('');
-const successMessage = ref('');
-const imageInput = ref<HTMLInputElement | null>(null);
-const isUploadingImage = ref(false);
+const isUploadingMedia = ref(false);
 const previewImageUrl = ref('');
+const videoPlayerSrc = ref('');
+const videoPlayerVisible = ref(false);
+const mediaUploader = ref<InstanceType<typeof MediaUploader> | null>(null);
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -192,6 +182,17 @@ const editor = useEditor({
         decoding: 'async',
       },
     }),
+    Video.configure({
+      HTMLAttributes: {
+        class: 'video-thumbnail',
+      },
+    }),
+    Audio.configure({
+      HTMLAttributes: {
+        controls: '',
+        class: 'w-full',
+      },
+    }),
     CodeBlockLowlight.configure({
       lowlight,
       HTMLAttributes: {
@@ -207,22 +208,20 @@ const editor = useEditor({
       const items = (event.clipboardData || (event as any).originalEvent?.clipboardData)?.items;
       if (!items) return false;
 
-      const imageFiles: File[] = [];
+      const mediaFiles: File[] = [];
       for (const item of items) {
-        if (item.type.startsWith('image/')) {
+        if (item.type.startsWith('image/') || item.type.startsWith('video/') || item.type.startsWith('audio/')) {
           const file = item.getAsFile();
-          if (file) imageFiles.push(file);
+          if (file) mediaFiles.push(file);
         }
       }
 
-      if (imageFiles.length === 0) return false;
+      if (mediaFiles.length === 0) return false;
 
       event.preventDefault();
 
-      imageFiles.forEach((file) => {
-        if (file) {
-          pasteImage(file);
-        }
+      mediaFiles.forEach((file) => {
+        mediaUploader.value?.uploadFile(file);
       });
       return true;
     },
@@ -230,162 +229,67 @@ const editor = useEditor({
       const files = event.dataTransfer?.files;
       if (!files || files.length === 0) return false;
 
-      const imageFiles: File[] = [];
+      const mediaFiles: File[] = [];
       for (let i = 0; i < files.length; i++) {
         const file = files.item(i);
-        if (file && file.type.startsWith('image/')) {
-          imageFiles.push(file);
+        if (file && (file.type.startsWith('image/') || file.type.startsWith('video/') || file.type.startsWith('audio/'))) {
+          mediaFiles.push(file);
         }
       }
 
-      if (imageFiles.length === 0) return false;
+      if (mediaFiles.length === 0) return false;
 
       event.preventDefault();
 
-      imageFiles.forEach((file) => {
-        if (file) {
-          pasteImage(file);
-        }
+      mediaFiles.forEach((file) => {
+        mediaUploader.value?.uploadFile(file);
       });
       return true;
     },
   },
 });
 
-
 const isValidPost = computed(() => {
   if (!title.value.trim()) return false;
   if (!editor.value) return false;
 
-  // 检查是否有内容（包括图片）
   const content = editor.value.getHTML();
   const hasText = editor.value.getText().trim().length > 0;
-  const hasImages = content.includes('<img');
+  const hasMedia = content.includes('<img') || content.includes('<video') || content.includes('<audio');
 
-  return hasText || hasImages;
+  return hasText || hasMedia;
 });
 
-// Link handler
-const setLink = () => {
-  const previousUrl = editor.value?.getAttributes('link').href;
-  const url = window.prompt('请输入链接地址', previousUrl);
-
-  // cancelled
-  if (url === null) {
-    return;
-  }
-
-  // empty
-  if (url === '') {
-    editor.value?.chain().focus().extendMarkRange('link').unsetLink().run();
-    return;
-  }
-
-  // update link
-  editor.value?.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+// Media uploader event handlers
+const handleUploadSuccess = (_message: string) => {
 };
 
-// Image upload handler
-const triggerImageUpload = () => {
-  imageInput.value?.click();
+const handleUploadError = (_message: string) => {
 };
 
-const pasteImage = async (file: File) => {
-  if (!file.type.startsWith('image/')) {
-    errorMessage.value = '请选择图片文件';
-    setTimeout(() => errorMessage.value = '', 3000);
+const handleUploading = (uploading: boolean) => {
+  isUploadingMedia.value = uploading;
+};
+
+// Publish post
+const publishPost = async () => {
+  if (!isValidPost.value) {
+    ElMessage.warning('请填写标题和内容');
     return;
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    errorMessage.value = '图片大小不能超过 5MB';
-    setTimeout(() => errorMessage.value = '', 3000);
-    return;
-  }
-
-  isUploadingImage.value = true;
-  errorMessage.value = '';
-  successMessage.value = '';
+  isPublishing.value = true;
 
   try {
-    const formData = new FormData();
-    formData.append('image', file);
+    const content = editor.value?.getHTML() || '';
+    const text = editor.value?.getText().substring(0, 200) || '';
 
     const timeoutController = new AbortController();
     const timeoutId = setTimeout(() => {
       timeoutController.abort();
     }, 10000);
 
-    const response = await fetch(`${API_BASE_URL}/upload/image`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${authStore.token}`
-      },
-      body: formData,
-      signal: timeoutController.signal
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const data = await response.json();
-      throw new Error(data.error || '上传失败');
-    }
-
-    const data = await response.json();
-    const imageUrl = data.url;
-
-    if (imageUrl) {
-      editor.value?.chain().focus().setImage({ src: imageUrl }).focus().run();
-      successMessage.value = '图片上传成功';
-      setTimeout(() => successMessage.value = '', 2000);
-    }
-  } catch (error: any) {
-    if (error.name === 'AbortError') {
-      errorMessage.value = '上传超时，请重试';
-    } else {
-      errorMessage.value = error.message || '图片上传失败';
-    }
-    setTimeout(() => errorMessage.value = '', 3000);
-  } finally {
-    isUploadingImage.value = false;
-  }
-};
-
-const handleImageUpload = async (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-
-  if (!file) return;
-
-  await pasteImage(file);
-  input.value = '';
-};
-
-// Publish post
-const publishPost = async () => {
-  if (!isValidPost.value) {
-    errorMessage.value = '请填写标题和内容';
-    setTimeout(() => errorMessage.value = '', 3000);
-    return;
-  }
-
-  isPublishing.value = true;
-  errorMessage.value = '';
-  successMessage.value = '';
-
-  try {
-    const content = editor.value?.getHTML() || '';
-    const text = editor.value?.getText().substring(0, 200) || '';
-
-    // 创建超时控制器
-    const timeoutController = new AbortController();
-    const timeoutId = setTimeout(() => {
-      timeoutController.abort();
-    }, 10000); // 10秒超时
-
     if (postType.value === 'blog') {
-      // Publish to blog
       const response = await fetch(`${API_BASE_URL}/blog/posts`, {
         method: 'POST',
         headers: {
@@ -409,17 +313,14 @@ const publishPost = async () => {
         throw new Error(data.error || data.details || '发布失败');
       }
 
-      successMessage.value = '文章发布成功';
+      ElMessage.success('文章发布成功');
 
-      // Clear editor and navigate to home
       setTimeout(() => {
         title.value = '';
         editor.value?.commands.setContent('');
-        successMessage.value = '';
         router.push('/');
       }, 1500);
     } else {
-      // Publish to daily
       const response = await fetch(`${API_BASE_URL}/daily`, {
         method: 'POST',
         headers: {
@@ -445,23 +346,20 @@ const publishPost = async () => {
         throw new Error(data.error || '发布失败');
       }
 
-      successMessage.value = '日常分享发布成功';
+      ElMessage.success('日常分享发布成功');
 
-      // Clear editor and navigate to daily page
       setTimeout(() => {
         title.value = '';
         editor.value?.commands.setContent('');
-        successMessage.value = '';
         router.push('/daily');
       }, 1500);
     }
   } catch (error: any) {
     if (error.name === 'AbortError') {
-      errorMessage.value = '发布超时，请重试';
+      ElMessage.error('发布超时，请重试');
     } else {
-      errorMessage.value = error.message || '发布失败，请稍后重试';
+      ElMessage.error(error.message || '发布失败，请稍后重试');
     }
-    setTimeout(() => errorMessage.value = '', 3000);
   } finally {
     isPublishing.value = false;
   }
@@ -471,25 +369,29 @@ onBeforeUnmount(() => {
   editor.value?.destroy();
 });
 
-const handleImageClick = (event: Event) => {
-  const target = event.target as HTMLImageElement;
+const handleMediaClick = (event: Event) => {
+  const target = event.target as HTMLElement;
   if (target.tagName === 'IMG') {
     event.preventDefault();
-    previewImageUrl.value = target.src;
+    previewImageUrl.value = (target as HTMLImageElement).src;
+  } else if (target.tagName === 'VIDEO') {
+    event.preventDefault();
+    videoPlayerSrc.value = (target as HTMLVideoElement).src;
+    videoPlayerVisible.value = true;
   }
 };
 
 onMounted(() => {
   const editorElement = document.querySelector('.prose');
   if (editorElement) {
-    editorElement.addEventListener('click', handleImageClick);
+    editorElement.addEventListener('click', handleMediaClick);
   }
 });
 
 onUnmounted(() => {
   const editorElement = document.querySelector('.prose');
   if (editorElement) {
-    editorElement.removeEventListener('click', handleImageClick);
+    editorElement.removeEventListener('click', handleMediaClick);
   }
 });
 </script>
@@ -575,6 +477,47 @@ onUnmounted(() => {
   margin: 1em 0;
   cursor: zoom-in;
   object-fit: contain;
+}
+
+.prose .video-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 300px;
+  margin: 1em 0;
+  cursor: pointer;
+}
+
+.prose .video-wrapper video {
+  max-width: 300px;
+  max-height: 200px;
+  border-radius: 0.5em;
+  object-fit: cover;
+  background: var(--color-surface-container-high);
+  display: block;
+}
+
+.prose .video-play-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border-radius: 0.5em;
+}
+
+.prose .video-play-icon {
+  font-size: 2.5em;
+  color: white;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.prose audio {
+  width: 100%;
+  margin: 1em 0;
 }
 
 .prose hr {

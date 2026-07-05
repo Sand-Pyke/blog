@@ -48,7 +48,7 @@
               ? 'border-b border-outline-variant/30'
               : ''
             ">
-            <router-link :to="`/blog/${post.slug}`" class="grid gap-gutter items-start" :class="post.coverImage
+            <router-link :to="`/blog/${post.slug}`" class="grid gap-gutter items-start" :class="(post.coverImage || post.coverVideo)
                 ? 'grid-cols-1 md:grid-cols-[1fr_240px]'
                 : 'grid-cols-1'
               ">
@@ -69,11 +69,20 @@
                   <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
                 </div>
               </div>
-              <!-- 只有在有图片时才显示图片区域 -->
-              <div v-if="post.coverImage" class="order-1 md:order-2">
-                <div class="w-full aspect-video rounded overflow-hidden bg-surface-container-highest">
-                  <el-image :src="post.coverImage" :alt="post.title" fit="cover"
+              <!-- 封面区域：优先图片，其次视频 -->
+              <div v-if="post.coverImage || post.coverVideo" class="order-1 md:order-2">
+                <div class="w-full aspect-video rounded overflow-hidden bg-surface-container-highest relative">
+                  <!-- 图片封面 -->
+                  <el-image v-if="post.coverImage" :src="post.coverImage" :alt="post.title" fit="cover"
                     :preview-src-list="[post.coverImage]" :z-index="3000" preview-teleported />
+                  <!-- 视频封面 -->
+                  <div v-else-if="post.coverVideo" class="relative w-full h-full cursor-pointer"
+                    @click.prevent="openVideoPreview(post.coverVideo)">
+                    <video :src="post.coverVideo" class="w-full h-full object-cover" muted preload="metadata" />
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <span class="text-white text-4xl" style="text-shadow: 0 2px 12px rgba(0,0,0,0.6);">▶</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </router-link>
@@ -107,12 +116,16 @@
         </button>
       </nav>
     </main>
+
+    <!-- Video Player -->
+    <VideoPlayer :visible="videoPlayerVisible" :src="videoPlayerSrc" @close="videoPlayerVisible = false" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { api } from "../services/api";
+import VideoPlayer from "../components/VideoPlayer.vue";
 import type { BlogPost } from "../types";
 
 const loading = ref(true);
@@ -120,8 +133,15 @@ const error = ref("");
 const blogs = ref<BlogPost[]>([]);
 const totalPages = ref(1);
 const currentPage = ref(1);
+const videoPlayerSrc = ref('');
+const videoPlayerVisible = ref(false);
 
-// �?HTML 内容中提取第一张图片的 URL
+const openVideoPreview = (src: string) => {
+  videoPlayerSrc.value = src;
+  videoPlayerVisible.value = true;
+};
+
+// 从 HTML 内容中提取第一张图片的 URL
 const extractFirstImage = (content: string): string => {
   if (!content) return "";
 
@@ -130,7 +150,23 @@ const extractFirstImage = (content: string): string => {
 
   if (match && match[1]) {
     let src = match[1];
-    // 如果是相对路径，添加基础路径
+    if (src.startsWith("/")) {
+      src = `${window.location.origin}${src}`;
+    }
+    return src;
+  }
+
+  return "";
+};
+
+const extractFirstVideo = (content: string): string => {
+  if (!content) return "";
+
+  const videoRegex = /<video[^>]+src=["']([^"']+)["'][^>]*>/i;
+  const match = content.match(videoRegex);
+
+  if (match && match[1]) {
+    let src = match[1];
     if (src.startsWith("/")) {
       src = `${window.location.origin}${src}`;
     }
@@ -149,9 +185,9 @@ const fetchBlogs = async () => {
     const blogsData = Array.isArray(response) ? response : response.blogs || [];
 
     blogs.value = blogsData.map((blog: any) => {
-      // 优先使用 cover_image 字段，如果没有则从内容中提取
       const coverImage =
         blog.cover_image || extractFirstImage(blog.content || "");
+      const coverVideo = extractFirstVideo(blog.content || "");
 
       return {
         id: blog.id?.toString() || "",
@@ -160,6 +196,7 @@ const fetchBlogs = async () => {
         excerpt: blog.excerpt || "",
         content: blog.content || "",
         coverImage: coverImage,
+        coverVideo: coverVideo,
         author: blog.author || {},
         tags: blog.tags || [],
         publishedAt: blog.created_at || blog.publishedAt,

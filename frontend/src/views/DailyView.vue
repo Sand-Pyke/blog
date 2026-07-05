@@ -49,15 +49,18 @@
               </time>
             </div>
 
-            <div :class="index % 2 === 0 ? '' : 'md:row-start-1 md:text-right'" @click="handleCardClick(entry)"
+            <div :class="index % 2 === 0 ? '' : 'md:row-start-1 md:text-right'"
+              @click="handleCardClick(entry, $event)"
               class="bg-surface-container-lowest rounded-xl p-stack-md border border-outline-variant/20 transition-all hover:border-outline-variant hover:shadow-sm cursor-pointer">
               <h3 class="font-bold text-lg mb-2">{{ entry.title }}</h3>
               <div class="text-on-surface mb-4 prose prose-sm max-w-none" v-html="entry.content"></div>
 
               <!-- Image if available -->
               <div v-if="entry.images && entry.images.length > 0"
-                class="aspect-video w-full overflow-hidden rounded-lg mb-4 pointer-events-none">
-                <el-image :src="getFullImageUrl(entry.images[0] || '')" :alt="entry.content" fit="cover" />
+                class="aspect-video w-full overflow-hidden rounded-lg mb-4 cursor-pointer"
+                @click.stop="openImagePreview(entry.images.map((img: string) => getFullImageUrl(img)), 0)">
+                <el-image :src="getFullImageUrl(entry.images[0] || '')" :alt="entry.content" fit="cover"
+                  style="pointer-events: none;" />
               </div>
 
               <!-- Code snippet if available -->
@@ -86,7 +89,7 @@
       <div v-if="hasMore && !loading" class="mt-stack-xl flex justify-center">
         <button @click="handleLoadMore" :disabled="loadingMore"
           class="group relative px-8 py-3 bg-primary text-on-primary font-semibold transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-50">
-          <span v-if="loadingMore">加载�?..</span>
+          <span v-if="loadingMore">加载中..</span>
           <span v-else>
             加载更多历史记录
             <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-white transition-all group-hover:w-full"></span>
@@ -142,7 +145,8 @@
               </div>
 
               <!-- Content -->
-              <div class="text-on-surface leading-relaxed whitespace-pre-wrap" v-html="selectedEntry.content"></div>
+              <div class="text-on-surface leading-relaxed whitespace-pre-wrap" v-html="selectedEntry.content"
+                @click="handleContentClick"></div>
 
               <!-- Images -->
               <div v-if="selectedEntry.images && selectedEntry.images.length > 0" class="space-y-2">
@@ -175,6 +179,9 @@
     <el-image-viewer v-if="showImageViewer" :url-list="previewImageUrls" :initial-index="initialImageIndex"
       :z-index="3000" teleported @close="closeImagePreview" />
 
+    <!-- Video Player -->
+    <VideoPlayer :visible="videoPlayerVisible" :src="videoPlayerSrc" @close="videoPlayerVisible = false" />
+
     <!-- Delete Confirm Dialog -->
     <DeleteConfirm v-model:visible="showDeleteConfirm" title="删除确认" message="确定要删除这条日常分享吗?" sub-message="此操作不可恢复"
       confirm-text="删除" :loading="isDeleting" @confirm="handleDeleteConfirm" @cancel="handleDeleteCancel" />
@@ -185,6 +192,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import DeleteConfirm from '../components/DeleteConfirm.vue';
+import VideoPlayer from '../components/VideoPlayer.vue';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/auth';
 import { useScrollLock } from '@vueuse/core';
@@ -208,6 +216,8 @@ const showDeleteConfirm = ref(false);
 const previewImageUrls = ref<string[]>([]);
 const showImageViewer = ref(false);
 const initialImageIndex = ref(0);
+const videoPlayerSrc = ref('');
+const videoPlayerVisible = ref(false);
 
 const isLocked = useScrollLock(document.documentElement);
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -243,6 +253,12 @@ const handleContentClick = (event: MouseEvent) => {
     } else {
       openImagePreview([getFullImageUrl(src)], 0);
     }
+  } else if (target.tagName === 'VIDEO') {
+    event.stopPropagation();
+    const src = target.getAttribute('src');
+    if (!src) return;
+    videoPlayerSrc.value = getFullImageUrl(src);
+    videoPlayerVisible.value = true;
   }
 };
 
@@ -349,7 +365,64 @@ const handleRetry = () => {
   fetchDailies(false);
 };
 
-const handleCardClick = (entry: any) => {
+const handleCardClick = (entry: any, event: MouseEvent) => {
+  const target = event.target as HTMLElement;
+
+  // 点击视频：打开视频播放器，不进入详情
+  const videoEl = target.closest('video') || target.closest('[data-video-wrapper]') || target.closest('.video-wrapper');
+  if (videoEl) {
+    event.stopPropagation();
+    let src = '';
+    const video = videoEl.querySelector('video');
+    if (video) {
+      src = video.getAttribute('src') || '';
+    } else if (videoEl.tagName === 'VIDEO') {
+      src = (videoEl as HTMLVideoElement).getAttribute('src') || '';
+    }
+    if (src) {
+      videoPlayerSrc.value = getFullImageUrl(src);
+      videoPlayerVisible.value = true;
+      return;
+    }
+  }
+
+  // 点击音频：直接播放/暂停，不进入详情
+  const audioEl = target.closest('audio');
+  if (audioEl) {
+    event.stopPropagation();
+    const audio = audioEl as HTMLAudioElement;
+    if (audio.paused) {
+      audio.play();
+    } else {
+      audio.pause();
+    }
+    return;
+  }
+
+  // 点击图片：打开图片预览，不进入详情
+  if (target.tagName === 'IMG') {
+    event.stopPropagation();
+    const src = (target as HTMLImageElement).getAttribute('src');
+    if (src) {
+      const container = target.closest('.prose') || target.parentElement;
+      if (container) {
+        const images = container.querySelectorAll('img');
+        const urls = Array.from(images).map(img => img.getAttribute('src')).filter(Boolean) as string[];
+        const index = urls.indexOf(src);
+        const fullUrls = urls.map(url => getFullImageUrl(url));
+        if (index !== -1) {
+          openImagePreview(fullUrls, index);
+        } else {
+          openImagePreview([getFullImageUrl(src)], 0);
+        }
+      } else {
+        openImagePreview([getFullImageUrl(src)], 0);
+      }
+      return;
+    }
+  }
+
+  // 其他区域：进入详情
   selectedEntry.value = entry;
   showDialog.value = true;
 };

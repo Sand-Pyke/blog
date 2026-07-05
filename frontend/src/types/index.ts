@@ -41,6 +41,7 @@ export interface BlogPost extends BaseEntity {
   excerpt: string;
   content: string;
   coverImage?: string;
+  coverVideo?: string;
   author?: User;
   category?: BlogCategory | null;
   tags: (BlogTag | string)[];
@@ -63,7 +64,7 @@ export interface DailyEntry extends BaseEntity {
   title?: string;
 }
 
-// 技能卡�?
+// 技能卡片
 export interface Skill {
   id: string;
   name: string;
@@ -114,7 +115,7 @@ export interface DailyEntryQuery extends PaginationParams {
   endDate?: string;
 }
 
-// 文章编辑器数�?
+// 文章编辑器数据
 export interface EditorData {
   id?: string;
   title: string;
@@ -127,7 +128,7 @@ export interface EditorData {
   publishedAt?: string;
 }
 
-// 导航菜单�?
+// 导航菜单项
 export interface NavItem {
   label: string;
   path: string;

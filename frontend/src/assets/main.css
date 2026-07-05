@@ -157,6 +157,48 @@ html.dark .el-select__wrapper {
   z-index: 100 !important;
 }
 
+/* Video thumbnail style (for v-html rendered content) */
+.video-wrapper {
+  position: relative;
+  display: inline-block;
+  max-width: 300px;
+  margin: 1em 0;
+  cursor: pointer;
+}
+
+.video-wrapper video {
+  max-width: 300px;
+  max-height: 200px;
+  border-radius: 0.5em;
+  object-fit: cover;
+  background: var(--color-surface-container-high);
+  display: block;
+}
+
+.video-play-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border-radius: 0.5em;
+}
+
+.video-play-icon {
+  font-size: 2.5em;
+  color: white;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+audio {
+  width: 100%;
+  margin: 1em 0;
+}
+
 html.dark .el-select__wrapper:hover {
   border-color: var(--color-primary) !important;
 }
