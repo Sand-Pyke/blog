@@ -18,6 +18,7 @@ export async function login(f: FormData) {
   });
   (await cookies()).set("blog_session", id, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/",
     maxAge: 86400,

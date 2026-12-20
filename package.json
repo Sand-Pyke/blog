@@ -7,7 +7,8 @@
     "build": "next build",
     "check": "tsc --noEmit",
     "setup": "docker compose up -d --wait && prisma db push && node --env-file=.env scripts/setup.mjs && node scripts/music.mjs",
-    "predev": "docker compose up -d --wait"
+    "predev": "docker compose up -d --wait",
+    "start": "next start -H 127.0.0.1 -p 3210"
   },
   "keywords": [],
   "dependencies": {
