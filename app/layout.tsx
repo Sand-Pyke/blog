@@ -9,7 +9,7 @@ export async function generateMetadata() {
   const site = (await publicEntries()).find((e) => e.slug === "profile")!;
   return {
     title: {
-      default: site.title + " · " + site.intro,
+      default: [site.title, site.intro].filter(Boolean).join(" · "),
       template: "%s | " + site.title,
     },
     description: site.body.join(" ").slice(0, 150),

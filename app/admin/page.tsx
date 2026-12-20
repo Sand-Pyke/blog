@@ -1,4 +1,4 @@
-import { db, admin, today } from "../db";
+import { db, admin, today, publicEntries } from "../db";
 import { login, logout, manage } from "../actions";
 import Editor from "./editor";
 export const metadata = { title: "管理中心", robots: { index: false } };
@@ -11,7 +11,10 @@ export default async function Admin({
   if (!(await admin()))
     return (
       <main className="wrap panel login">
-        <small>SUPTI　/　STUDIO</small>
+        <small>
+          {(await publicEntries()).find((e) => e.slug === "profile")?.title}
+          　/　STUDIO
+        </small>
         <h1>管理中心</h1>
         <form action={login}>
           <label>

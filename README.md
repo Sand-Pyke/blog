@@ -1,4 +1,4 @@
-# Supti 个人博客
+# 王孝虎个人博客
 
 本地开发使用 Node.js 24、npm、Docker Desktop（Linux 容器）和 Chrome。当前机器已初始化。
 

@@ -9,7 +9,7 @@ try {
     create: {
       slug: "profile",
       kind: "站点",
-      title: "Supti",
+      title: "王孝虎",
       live: true,
       date: new Date()
         .toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" })
