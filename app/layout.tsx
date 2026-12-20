@@ -1,0 +1,39 @@
+import "./style.css";
+import "./studio.css";
+import Header from "./header";
+import Player from "./player";
+import Link from "next/link";
+import { publicEntries } from "./db";
+export const dynamic = "force-dynamic";
+export async function generateMetadata() {
+  const site = (await publicEntries()).find((e) => e.slug === "profile")!;
+  return {
+    title: {
+      default: site.title + " · " + site.intro,
+      template: "%s | " + site.title,
+    },
+    description: site.body.join(" ").slice(0, 150),
+  };
+}
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const items = await publicEntries(),
+    name = items.find((e) => e.slug === "profile")!.title;
+  return (
+    <html lang="zh-CN">
+      <body>
+        <Header name={name} posts={items.filter((e) => e.kind === "文章")} />
+        {children}
+        <footer className="wrap">
+          © 2026 {name}
+          <Link href="/admin">管理中心</Link>
+          <a href="#top">回到顶部 ↑</a>
+        </footer>
+        <Player songs={items.filter((e) => e.kind === "音乐")} />
+      </body>
+    </html>
+  );
+}

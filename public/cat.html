@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Hijiki</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="/pet/L2Dwidget.min.js"></script>
+    <script>
+      L2Dwidget.init({
+        model: { jsonPath: location.origin + "/pet/assets/hijiki.model.json" },
+        display: {
+          width: 132,
+          height: 232,
+          position: "right",
+          hOffset: 0,
+          vOffset: 0,
+        },
+        mobile: { show: true, scale: 0.7, motion: false },
+      });
+    </script>
+  </body>
+</html>

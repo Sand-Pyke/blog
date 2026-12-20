@@ -1,0 +1,18 @@
+name: supti-blog
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: blog
+      POSTGRES_DB: blog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - blogdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55321:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "blog"]
+      interval: 2s
+      retries: 20
+volumes:
+  blogdata:

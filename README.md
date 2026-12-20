@@ -1,190 +1,27 @@
-# 博客网站前端项目
+# Supti 个人博客
 
-## 项目概述
-基于 Vue 3 + TypeScript + Tailwind CSS 构建的现代化博客网站前端项目。
+本地开发使用 Node.js 24、npm、Docker Desktop（Linux 容器）和 Chrome。当前机器已初始化。
 
-## 技术栈
-- **框架**: Vue 3 (Composition API)
-- **语言**: TypeScript
-- **样式**: Tailwind CSS
-- **路由**: Vue Router
-- **构建工具**: Vite
-- **开发工具**: Vue DevTools
+## 启动
 
-## 项目结构
-```
-frontend/
-├── src/
-│   ├── components/          # 公共组件
-│   │   ├── TopNavBar.vue   # 顶部导航栏
-│   │   ├── ReadingProgress.vue  # 阅读进度条
-│   │   ├── SkillCard.vue   # 技能卡片
-│   │   ├── BlogPostCard.vue # 博客文章卡片
-│   │   └── HeroSection.vue # 英雄区域
-│   ├── views/              # 页面组件
-│   │   ├── HomeView.vue    # 首页
-│   │   ├── BlogView.vue    # 博客列表页
-│   │   ├── BlogDetailView.vue # 博客详情页
-│   │   ├── DailyView.vue   # 日常分享页
-│   │   └── EditorView.vue  # 编辑器页面
-│   ├── types/              # TypeScript 类型定义
-│   │   ├── index.ts        # 基础类型
-│   │   └── api.ts          # API 接口类型
-│   ├── router/             # 路由配置
-│   │   └── index.ts
-│   ├── assets/             # 静态资源
-│   │   └── main.css        # 全局样式
-│   ├── App.vue             # 根组件
-│   └── main.ts             # 入口文件
-├── public/                 # 公共资源
-├── index.html              # HTML 模板
-├── tailwind.config.js      # Tailwind 配置
-├── postcss.config.js       # PostCSS 配置
-├── vite.config.ts          # Vite 配置
-└── package.json            # 项目依赖
+在 E:\Desktop\blog 打开 PowerShell。先启动 Docker Desktop，再运行 `npm run dev`。开发服务会先检查并启动数据库。浏览器打开 http://127.0.0.1:3210 ，后台地址为 http://127.0.0.1:3210/admin 。正在运行时无需重复启动。
 
-## 核心功能
+管理密码是本地 .env 文件中 ADMIN_PASSWORD 等号右侧的内容。请勿分享这个文件。登录有效期为一天，退出后当前会话失效。更换密码后重启开发服务，旧会话在退出或到期前仍有效。
 
-### 1. 首页 (HomeView)
-- 个人介绍和英雄区域
-- 技术栈展示
-- 近期文章列表
-- 响应式设计
+## 内容管理
 
-### 2. 博客列表 (BlogView)
-- 文章分类筛选
-- 文章列表展示
-- 分页功能
-- 搜索和过滤
+- 后台内容库点选已有条目编辑。站点条目可更换昵称、标语、首页背景和个人简介。
+- 文章使用 Markdown，预览后勾选公开发布再保存。未勾选的内容只在后台显示。友链需打开申请条目并勾选公开发布，评论需单独审核。
+- 相册、封面、首页背景和歌单支持链接及本机上传。单文件最大 25 MB，支持 JPG、PNG、WebP、MP3 和 WAV。上传完成即产生公开文件，草稿不会隐藏文件本身。删除条目不会删除文件。
+- 右下角播放器内置两段合成乐曲。点击猫咪图标开关 Live2D 黑猫，需要 WebGL。Ctrl+K 搜索公开文章。
+- 浏览次数按上海日期记录首页及文章打开次数，含本机测试，未按访客去重。
 
-### 3. 博客详情 (BlogDetailView)
-- 文章内容展示
-- 代码高亮支持
-- 作者信息
-- 相关文章推荐
-- 阅读进度条
+## 数据与维护
 
-### 4. 日常分享 (DailyView)
-- 时间线布局
-- 多种内容类型支持（文本、图片、代码、书籍）
-- 响应式设计
-- 无限滚动加载
+PostgreSQL 16 仅映射本机 55321 端口，使用 supti-blog 项目的持久卷。停止开发服务器后可运行 `docker compose stop`。不要删除数据卷。
+后台 JSON 导出包含条目、评论和浏览记录。另行备份 public/uploads、.env 和数据库。JSON 不含媒体文件或登录会话。
 
-### 5. 编辑器 (EditorView)
-- 富文本编辑器
-- 工具栏（加粗、斜体、列表、链接等）
-- 文章分类和标签管理
-- 自动保存功能
-- 键盘快捷键支持
+重新安装依赖使用 `npm ci`。保留现有 .env 后运行 `npm run setup` 同步 Prisma 结构、生成客户端、补齐角色资源和乐曲。仅在缺少 profile 时初始化示例内容。全新环境需在 .env 设置随机 ADMIN_PASSWORD、POSTGRES_PASSWORD 及 DATABASE_URL（postgresql://blog:数据库密码@127.0.0.1:55321/blog）。
+类型检查运行 `npm run check`，构建运行 `npm run build`。开发服务运行期间可用 `node --env-file=.env scripts/smoke.mjs` 测试，测试会短暂发布临时文章并清理。
 
-## TypeScript 类型系统
-
-### 基础类型 (`types/index.ts`)
-- `User`: 用户信息
-- `BlogPost`: 博客文章
-- `BlogCategory`: 文章分类
-- `BlogTag`: 文章标签
-- `DailyEntry`: 日常分享
-- `Skill`: 技能信息
-- `EditorData`: 编辑器数据
-
-### API 接口类型 (`types/api.ts`)
-- `BlogService`: 博客服务接口
-- `DailyService`: 日常分享服务接口
-- `UserService`: 用户服务接口
-- `UploadService`: 上传服务接口
-- `ApiClient`: 统一 API 客户端接口
-
-## 样式系统
-
-### Tailwind CSS 配置
-- 自定义颜色系统（基于 Material Design 3）
-- 自定义间距和字体
-- 响应式设计
-- 深色模式支持
-
-### 全局样式
-- 阅读进度条样式
-- 时间线样式
-- 编辑器样式
-- 自定义滚动条
-
-## 路由配置
-```typescript
-/                    # 首页
-/blog                # 博客列表
-/blog/:slug          # 博客详情
-/daily               # 日常分享
-/editor              # 编辑器
-```
-
-## 开发指南
-
-### 安装依赖
-```bash
-npm install
-```
-
-### 启动开发服务器
-```bash
-npm run dev
-```
-
-### 构建生产版本
-```bash
-npm run build
-```
-
-### 类型检查
-```bash
-npm run type-check
-```
-
-## 组件使用说明
-
-### 公共组件
-所有公共组件都支持 TypeScript 类型检查，可以通过 props 传入数据。
-
-### 页面组件
-每个页面组件都包含完整的布局和功能，可以直接使用。
-
-## 数据管理
-
-当前使用 Mock 数据进行展示，后续需要：
-1. 实现后端 API 集成
-2. 添加状态管理（Pinia）
-3. 实现数据缓存
-4. 添加错误处理
-
-## 性能优化
-
-- 路由懒加载
-- 组件按需加载
-- 图片懒加载
-- CSS 优化
-- 代码分割
-
-## 浏览器支持
-- Chrome (最新版本)
-- Firefox (最新版本)
-- Safari (最新版本)
-- Edge (最新版本)
-
-## 下一步计划
-
-### 后端开发
-1. 创建 Node.js + Express 后端项目
-2. 实现数据库设计
-3. 开发 RESTful API
-4. 实现用户认证
-5. 文件上传功能
-
-### 前端优化
-1. 接入真实 API
-2. 添加状态管理
-3. 实现搜索功能
-4. 添加评论系统
-5. 优化 SEO
-
-## 许可证
-MIT License
+角色资源来自 live2d-widget 与 live2d-widget-model-hijiki，仅用于当前本地预览。公开发布前需复核模型、运行库与媒体授权，配置正式域名、会话安全、上传存储和访问频率限制。

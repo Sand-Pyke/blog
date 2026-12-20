@@ -1,0 +1,48 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Entry {
+  slug     String    @id @default(cuid())
+  kind     String
+  title    String
+  intro    String    @default("")
+  body     String    @default("")
+  tag      String    @default("")
+  cover    String    @default("night")
+  url      String    @default("")
+  date     String
+  live     Boolean   @default(false)
+  comments Comment[]
+
+  @@index([kind, live])
+}
+
+model Comment {
+  id       String   @id @default(cuid())
+  author   String
+  text     String
+  approved Boolean  @default(false)
+  slug     String
+  article  Entry    @relation(fields: [slug], references: [slug], onDelete: Cascade)
+  created  DateTime @default(now())
+}
+
+model Visit {
+  id   String @id @default(cuid())
+  path String
+  day  String
+
+  @@index([day])
+}
+
+model Session {
+  id      String   @id
+  expires DateTime
+}
