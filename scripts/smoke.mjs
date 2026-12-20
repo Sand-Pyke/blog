@@ -30,8 +30,10 @@ try {
     await p.frameLocator(".catFrame").locator("#live2dcanvas").count(),
   );
   await p.screenshot({ path: "preview-new.png" });
-  await p.click(".card");
-  await p.waitForSelector("article");
+  if (await p.locator(".card").count()) {
+    await p.click(".card");
+    await p.waitForSelector("article");
+  }
   console.log(
     "music",
     await p.locator("audio").evaluate((a) => [a.paused, a.currentTime]),

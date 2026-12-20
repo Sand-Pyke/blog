@@ -21,7 +21,8 @@
 PostgreSQL 16 仅映射本机 55321 端口，使用 supti-blog 项目的持久卷。停止开发服务器后可运行 `docker compose stop`。不要删除数据卷。
 后台 JSON 导出包含条目、评论和浏览记录。另行备份 public/uploads、.env 和数据库。JSON 不含媒体文件或登录会话。
 
-重新安装依赖使用 `npm ci`。保留现有 .env 后运行 `npm run setup` 同步 Prisma 结构、生成客户端、补齐角色资源和乐曲。仅在缺少 profile 时初始化示例内容。全新环境需在 .env 设置随机 ADMIN_PASSWORD、POSTGRES_PASSWORD 及 DATABASE_URL（postgresql://blog:数据库密码@127.0.0.1:55321/blog）。
+重新安装依赖使用 `npm ci`。保留现有 .env 后运行 `npm run setup` 同步 Prisma 结构、生成客户端、补齐角色资源和乐曲。仅在缺少 profile 时创建空白站点资料。全新环境需在 .env 设置随机 ADMIN_PASSWORD、POSTGRES_PASSWORD 及 DATABASE_URL（postgresql://blog:数据库密码@127.0.0.1:55321/blog）。
 类型检查运行 `npm run check`，构建运行 `npm run build`。开发服务运行期间可用 `node --env-file=.env scripts/smoke.mjs` 测试，测试会短暂发布临时文章并清理。
 
 角色资源来自 live2d-widget 与 live2d-widget-model-hijiki，仅用于当前本地预览。公开发布前需复核模型、运行库与媒体授权，配置正式域名、会话安全、上传存储和访问频率限制。
+
