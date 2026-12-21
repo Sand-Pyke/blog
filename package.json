@@ -12,6 +12,10 @@
   },
   "keywords": [],
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/huninn": "^5.3.2",
+    "@fontsource/noto-serif-sc": "^5.3.2",
     "@prisma/client": "^6.19.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
@@ -20,6 +24,7 @@
     "live2d-widget": "^3.1.4",
     "live2d-widget-model-hijiki": "^1.0.5",
     "lucide-react": "^1.94.0",
+    "lxgw-wenkai-webfont": "^1.7.0",
     "next": "^16.5.3",
     "postcss": "^8.5.35",
     "prisma": "^6.19.3",

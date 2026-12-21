@@ -1,5 +1,6 @@
 @import "tailwindcss";
 :root {
+  --reading-font: "LXGW WenKai";
   --bg: #090d1b;
   --panel: #101729;
   --ink: #f2f5ff;
@@ -22,7 +23,10 @@ html {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: Arial, "Microsoft YaHei", sans-serif;
+  font-family:
+    "Nunito Variable", var(--reading-font), "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  font-synthesis: none;
 }
 .wrap {
   width: min(1180px, 87%);
@@ -65,8 +69,8 @@ header .wrap {
 }
 nav {
   display: flex;
-  gap: 40px;
-  font-size: 15px;
+  gap: clamp(18px, 2.8vw, 40px);
+  font-size: 16px;
   color: var(--muted);
 }
 nav a {
@@ -132,10 +136,10 @@ i {
   box-shadow: 0 0 14px #40eed2;
 }
 .hero h1 {
-  font-size: clamp(54px, 5.5vw, 92px);
-  line-height: 1.12;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font-size: clamp(48px, 5.5vw, 64px);
+  line-height: 1.24;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 17px 0 12px;
 }
 .hero h1 span {
@@ -189,8 +193,8 @@ i {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 25px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 500;
 }
 .heading svg {
   color: var(--accent);
@@ -271,8 +275,8 @@ small svg {
   max-width: 14px;
 }
 h3 {
-  font-size: 20px;
-  font-weight: 650;
+  font-size: 21px;
+  font-weight: 500;
   margin: 10px 0;
 }
 .wrap section p {
@@ -341,7 +345,8 @@ article .cover {
   border-radius: 16px;
 }
 article p {
-  line-height: 2.1;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
   font-size: 18px;
   margin-bottom: 24px;
 }
@@ -455,5 +460,71 @@ article p {
   }
   .hero {
     padding-bottom: 36px;
+  }
+}
+
+:root[data-font="system"] {
+  --reading-font: system-ui;
+}
+:root[data-font="song"] {
+  --reading-font: "Noto Serif SC", "Songti SC", serif;
+}
+:root[data-font="round"] {
+  --reading-font: "Huninn", "LXGW WenKai";
+}
+:root[data-font="system"] body {
+  font-family: system-ui, sans-serif;
+}
+pre,
+code,
+kbd,
+samp,
+.eyebrow {
+  font-family: "JetBrains Mono Variable", monospace;
+}
+.font-picker {
+  display: grid;
+  position: relative;
+  place-items: center;
+}
+.font-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.font-picker:hover {
+  color: var(--accent);
+}
+.font-picker:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.wrap section .note-text {
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.9;
+  color: var(--ink);
+  margin: 6px 0 0;
+  text-wrap: pretty;
+}
+small {
+  font-size: 14px;
+}
+.wrap section p {
+  letter-spacing: 0.04em;
+}
+@media (max-width: 420px) {
+  .tools {
+    gap: 12px;
+  }
+  .logo {
+    font-size: 21px;
+  }
+  .hero h1 {
+    font-size: clamp(30px, 9.5vw, 40px);
   }
 }

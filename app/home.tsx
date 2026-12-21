@@ -117,10 +117,12 @@ export default function Home({
                   {i === 1 && <small>{e.date}</small>}
                   {e.url ? (
                     <Link href={e.url}>{e.title} ↗</Link>
+                  ) : i === 1 ? (
+                    <p className="note-text">{e.title}</p>
                   ) : (
                     <strong>{e.title}</strong>
                   )}
-                  <p>{e.intro}</p>
+                  {e.intro && <p>{e.intro}</p>}
                 </div>
               ))}
               {i === 3 && (

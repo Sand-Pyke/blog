@@ -1,4 +1,11 @@
 import "./style.css";
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/jetbrains-mono";
+import "lxgw-wenkai-webfont/lxgwwenkai-regular.css";
+import "@fontsource/noto-serif-sc/400.css";
+import "@fontsource/huninn/400.css";
+import { cookies } from "next/headers";
+import { fontOptions } from "./fonts";
 import "./studio.css";
 import Header from "./header";
 import Player from "./player";
@@ -20,12 +27,18 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
+  const saved = (await cookies()).get("blog_font")?.value;
+  const font = saved && Object.hasOwn(fontOptions, saved) ? saved : "wenkai";
   const items = await publicEntries(),
     name = items.find((e) => e.slug === "profile")!.title;
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" data-font={font}>
       <body>
-        <Header name={name} posts={items.filter((e) => e.kind === "文章")} />
+        <Header
+          font={font}
+          name={name}
+          posts={items.filter((e) => e.kind === "文章")}
+        />
         {children}
         <footer className="wrap">
           © 2026 {name}

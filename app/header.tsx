@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
-import { Search, Sun, Moon, Menu, X, Orbit } from "lucide-react";
+import { fontOptions } from "./fonts";
+import { Type, Search, Sun, Moon, Menu, X, Orbit } from "lucide-react";
 import Link from "next/link";
 import type { Item } from "./db";
 import { usePathname } from "next/navigation";
 export default function Header({
+  font,
   posts,
   name,
 }: {
+  font: string;
   posts: Item[];
   name: string;
 }) {
@@ -87,6 +90,28 @@ export default function Header({
             ))}
           </nav>
           <div className="tools flex gap-4 items-center">
+            <label className="font-picker" title="切换字体">
+              <Type aria-hidden="true" />
+              <select
+                aria-label="切换字体"
+                defaultValue={font}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  document.documentElement.dataset.font = value;
+                  document.cookie =
+                    "blog_font=" +
+                    value +
+                    "; Max-Age=31536000; Path=/; SameSite=Lax" +
+                    (location.protocol === "https:" ? "; Secure" : "");
+                }}
+              >
+                {Object.entries(fontOptions).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button onClick={search} aria-label="搜索文章">
               <Search />
             </button>
