@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db, admin, today, publicEntries } from "../db";
 import { login, logout, manage } from "../actions";
 import { contentKinds } from "../content";
@@ -44,6 +45,8 @@ export default async function Admin({
     take: 5,
   });
   const current = entries.find((e) => e.slug === edit);
+  const selectedKind =
+    current?.kind || (contentKinds.includes(kind) ? kind : "文章");
   return (
     <main className="wrap studio">
       <div className="bar">
@@ -73,17 +76,34 @@ export default async function Admin({
         ))}
       </div>
       <div className="columns">
-        <aside className="panel">
+        <aside className="panel create-panel">
           <h2>内容库</h2>
           <div className="bar">
             {contentKinds.map((k) => (
-              <a key={k} href={"/admin?kind=" + k + "#editor"}>
+              <Link
+                key={k}
+                href={{ pathname: "/admin", query: { kind: k } }}
+                scroll={false}
+                prefetch={false}
+                aria-current={
+                  !current && selectedKind === k ? "page" : undefined
+                }
+              >
                 ＋{k}
-              </a>
+              </Link>
             ))}
           </div>
+        </aside>
+        <Editor
+          key={current?.slug ?? selectedKind}
+          item={current}
+          kind={selectedKind}
+          date={today()}
+        />
+        <aside className="panel library-panel">
           {entries.map((e) => (
-            <a
+            <Link
+              prefetch={false}
               className="row"
               key={e.slug}
               href={"/admin?edit=" + e.slug + "#editor"}
@@ -92,7 +112,7 @@ export default async function Admin({
                 {e.kind} · {e.live ? "已发布" : "未公开"}
               </small>
               {e.title}
-            </a>
+            </Link>
           ))}
           <h2>热门页面</h2>
           {top.map((t) => (
@@ -103,12 +123,6 @@ export default async function Admin({
             </p>
           ))}
         </aside>
-        <Editor
-          key={edit || kind || "new"}
-          item={current}
-          kind={current?.kind || (contentKinds.includes(kind) ? kind : "文章")}
-          date={today()}
-        />
       </div>
       <section className="panel">
         <h2>评论管理</h2>
