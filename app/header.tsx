@@ -76,7 +76,6 @@ export default function Header({
               posts: "文章",
               projects: "项目",
               notes: "碎碎念",
-              links: "友链",
               about: "关于我",
             }).map(([id, label]) => (
               <Link

@@ -1,4 +1,5 @@
 "use server";
+import { contentKinds } from "./content";
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -48,19 +49,6 @@ export async function comment(f: FormData) {
   await db.comment.create({ data: { author, text, slug } });
   redirect("/read/" + slug + "?sent=1#comments");
 }
-export async function applyLink(f: FormData) {
-  const title = val(f, "title"),
-    url = val(f, "url");
-  if (
-    !title ||
-    title.length > 50 ||
-    !/^https?:\/\//i.test(url) ||
-    url.length > 512
-  )
-    return;
-  await db.entry.create({ data: { kind: "友链", title, url, date: today() } });
-  redirect("/?sent=1#links");
-}
 export async function manage(f: FormData) {
   if (!(await admin())) redirect("/admin");
   const slug = val(f, "slug"),
@@ -82,20 +70,10 @@ export async function manage(f: FormData) {
       cover = val(f, "cover") || "night";
     if (
       !title ||
-      ![
-        "文章",
-        "碎碎念",
-        "项目",
-        "相册",
-        "音乐",
-        "游戏",
-        "友链",
-        "站点",
-      ].includes(kind) ||
-      (kind === "站点" && slug !== "profile") ||
+      (slug !== "profile" && !contentKinds.includes(kind)) ||
       (slug && !current) ||
       (url && !/^(https?:\/\/|\/(?![\/\\]))/i.test(url)) ||
-      (["音乐", "友链"].includes(kind) && !url) ||
+      (kind === "音乐" && !url) ||
       !/^(night|sunset|replay|https?:\/\/.+|\/[^/].*)$/.test(cover)
     )
       redirect("/admin?error=1");

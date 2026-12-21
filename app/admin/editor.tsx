@@ -89,20 +89,18 @@ export default function Editor({
             />
           </label>
         )}
-        {!article &&
-          !profile &&
-          ["音乐", "项目", "游戏", "友链"].includes(kind) && (
-            <label>
-              {kind === "音乐"
-                ? "音频链接或本地路径，如 /music/song.mp3"
-                : "访问链接"}
-              <input
-                required={["音乐", "友链"].includes(kind)}
-                name="url"
-                defaultValue={item?.url}
-              />
-            </label>
-          )}
+        {!article && !profile && ["音乐", "项目", "游戏"].includes(kind) && (
+          <label>
+            {kind === "音乐"
+              ? "音频链接或本地路径，如 /music/song.mp3"
+              : "访问链接"}
+            <input
+              required={kind === "音乐"}
+              name="url"
+              defaultValue={item?.url}
+            />
+          </label>
+        )}
         {!profile && (
           <label>
             <input type="checkbox" name="live" defaultChecked={item?.live} />{" "}

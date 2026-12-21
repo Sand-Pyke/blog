@@ -10,17 +10,10 @@ import {
   Coffee,
   UserRound,
 } from "lucide-react";
-import { applyLink } from "./actions";
 import Link from "next/link";
 import { Cover } from "./cover";
 import type { Item } from "./db";
-export default function Home({
-  entries,
-  sent,
-}: {
-  entries: Item[];
-  sent: boolean;
-}) {
+export default function Home({ entries }: { entries: Item[] }) {
   const of = (k: string) => entries.filter((e) => e.kind === k);
   const profile = of("站点")[0],
     posts = of("文章");
@@ -109,9 +102,9 @@ export default function Home({
         </section>
 
         <div className="lower">
-          {["项目", "碎碎念", "游戏", "友链"].map((k, i) => (
-            <section key={k} id={["projects", "notes", "games", "links"][i]}>
-              <h2>{["我的项目", "碎碎念", "游戏空间", "友情链接"][i]}</h2>
+          {["项目", "碎碎念", "游戏"].map((k, i) => (
+            <section key={k} id={["projects", "notes", "games"][i]}>
+              <h2>{["我的项目", "碎碎念", "游戏空间"][i]}</h2>
               {of(k).map((e) => (
                 <div className="row" key={e.slug}>
                   {i === 1 && <small>{e.date}</small>}
@@ -125,28 +118,6 @@ export default function Home({
                   {e.intro && <p>{e.intro}</p>}
                 </div>
               ))}
-              {i === 3 && (
-                <details open={sent}>
-                  <summary>申请友链</summary>
-                  {sent && <p>申请已提交，等待审核。</p>}
-                  <form action={applyLink}>
-                    <input
-                      required
-                      maxLength={50}
-                      name="title"
-                      placeholder="网站名称"
-                    />
-                    <input
-                      required
-                      type="url"
-                      pattern="https?://.+"
-                      name="url"
-                      placeholder="https://"
-                    />
-                    <button>提交申请</button>
-                  </form>
-                </details>
-              )}
             </section>
           ))}
         </div>

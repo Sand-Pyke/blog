@@ -1,5 +1,6 @@
 import { db, admin, today, publicEntries } from "../db";
 import { login, logout, manage } from "../actions";
+import { contentKinds } from "../content";
 import Editor from "./editor";
 export const metadata = { title: "管理中心", robots: { index: false } };
 export default async function Admin({
@@ -64,10 +65,6 @@ export default async function Admin({
             entries.filter((e) => e.kind === "文章" && e.live).length,
           ],
           ["待审评论", comments.filter((c) => !c.approved).length],
-          [
-            "待审友链",
-            entries.filter((e) => e.kind === "友链" && !e.live).length,
-          ],
         ].map(([k, v]) => (
           <div className="panel" key={k}>
             <small>{k}</small>
@@ -79,13 +76,11 @@ export default async function Admin({
         <aside className="panel">
           <h2>内容库</h2>
           <div className="bar">
-            {["文章", "碎碎念", "项目", "相册", "游戏", "音乐", "友链"].map(
-              (k) => (
-                <a key={k} href={"/admin?kind=" + k + "#editor"}>
-                  ＋{k}
-                </a>
-              ),
-            )}
+            {contentKinds.map((k) => (
+              <a key={k} href={"/admin?kind=" + k + "#editor"}>
+                ＋{k}
+              </a>
+            ))}
           </div>
           {entries.map((e) => (
             <a
@@ -111,7 +106,7 @@ export default async function Admin({
         <Editor
           key={edit || kind || "new"}
           item={current}
-          kind={current?.kind || kind || "文章"}
+          kind={current?.kind || (contentKinds.includes(kind) ? kind : "文章")}
           date={today()}
         />
       </div>
