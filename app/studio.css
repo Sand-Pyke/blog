@@ -315,3 +315,18 @@ article,
 .album dialog {
   max-height: 85vh;
 }
+
+.popular-pages li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+}
+.popular-pages li + li {
+  border-top: 1px solid var(--edge);
+}
+.popular-pages small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -38,8 +38,15 @@ export default async function Admin({
     include: { article: true },
     orderBy: { created: "desc" },
   });
+  const pageTitles = new Map([["/", "首页"]]);
+  for (const entry of entries) {
+    if (entry.kind === "文章" && entry.live && entry.title.trim()) {
+      pageTitles.set("/read/" + entry.slug, entry.title.trim());
+    }
+  }
   const top = await db.visit.groupBy({
     by: ["path"],
+    where: { path: { in: [...pageTitles.keys()] } },
     _count: { path: true },
     orderBy: { _count: { path: "desc" } },
     take: 5,
@@ -115,13 +122,15 @@ export default async function Admin({
             </Link>
           ))}
           <h2>热门页面</h2>
-          {top.map((t) => (
-            <p key={t.path}>
-              {entries.find((e) => "/read/" + e.slug === t.path)?.title ||
-                t.path}{" "}
-              · {t._count.path}
-            </p>
-          ))}
+          {top.length === 0 && <small>暂无浏览记录</small>}
+          <ul className="popular-pages">
+            {top.map((t) => (
+              <li key={t.path}>
+                <span>{pageTitles.get(t.path)}</span>
+                <small>{t._count.path} 次浏览</small>
+              </li>
+            ))}
+          </ul>
         </aside>
       </div>
       <section className="panel">
